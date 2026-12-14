@@ -17,6 +17,9 @@ export function initProjectForm() {
     const gotchaField = projectForm.querySelector("[name='_gotcha']");
     const submitButton = projectForm.querySelector("[type='submit']");
     const submitButtonText = submitButton?.querySelector("span");
+    let sending = false;
+    let lastAutoBudget = null;
+    let lastAutoTimeline = null;
     const budgetChoices = () => [...projectForm.querySelectorAll("[data-budget-choice]")];
     const timelineChoices = () => [...projectForm.querySelectorAll("[data-timeline-choice]")];
     const productOptions = () => [...projectForm.querySelectorAll("[data-product-option]")];
@@ -28,6 +31,13 @@ export function initProjectForm() {
 
     const refreshLocalizedForm = () => {
       if (submitButtonText && !submitButton?.classList.contains("is-sending")) submitButtonText.textContent = t("contact.send");
+      const option = productOptions().find((item) => item.dataset.value === projectNeedField?.value);
+      if (option && budgetField && lastAutoBudget !== null && budgetField.value === lastAutoBudget) {
+        budgetField.value = lastAutoBudget = option.dataset.budget || "";
+      }
+      if (option && timelineField && lastAutoTimeline !== null && timelineField.value === lastAutoTimeline) {
+        timelineField.value = lastAutoTimeline = option.dataset.timeline || "";
+      }
       setProductChoice(projectNeedField?.value || "", { autofill: false });
     };
 
@@ -52,7 +62,9 @@ export function initProjectForm() {
 
     const setChoiceState = (choices, value, attribute) => {
       choices.forEach((choice) => {
-        choice.classList.toggle("is-selected", choice.dataset[attribute] === value);
+        const selected = choice.dataset[attribute] === value;
+        choice.classList.toggle("is-selected", selected);
+        choice.setAttribute("aria-pressed", String(selected));
       });
     };
 
@@ -92,10 +104,11 @@ export function initProjectForm() {
       }
 
       if (autofill && selectedOption) {
-        if (budgetField) budgetField.value = selectedOption.dataset.budget || "";
-        if (timelineField) timelineField.value = selectedOption.dataset.timeline || "";
+        if (budgetField) budgetField.value = lastAutoBudget = selectedOption.dataset.budget || "";
+        if (timelineField) timelineField.value = lastAutoTimeline = selectedOption.dataset.timeline || "";
       }
 
+      if (!selectedOption) { lastAutoBudget = null; lastAutoTimeline = null; }
       setChoiceState(budgetChoices(), budgetField?.value || "", "budgetChoice");
       setChoiceState(timelineChoices(), timelineField?.value || "", "timelineChoice");
 
@@ -130,7 +143,7 @@ export function initProjectForm() {
     });
 
     projectNeedField?.addEventListener("change", () => {
-      setProductChoice(projectNeedField.value, { autofill: false });
+      setProductChoice(projectNeedField.value);
     });
 
     fields.forEach((field) => {
@@ -169,6 +182,8 @@ export function initProjectForm() {
     };
 
     const setSubmitState = (isSending) => {
+      sending = isSending;
+      projectForm.setAttribute("aria-busy", String(isSending));
       if (!submitButton) return;
       submitButton.disabled = isSending;
       submitButton.classList.toggle("is-sending", isSending);
@@ -177,6 +192,7 @@ export function initProjectForm() {
 
     projectForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (sending) return;
 
       if (gotchaField?.value) {
           if (formStatus) formStatus.textContent = t("contact.success");
@@ -200,8 +216,11 @@ export function initProjectForm() {
       setSubmitState(true);
       if (formStatus) formStatus.textContent = t("contact.sendingStatus");
 
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 15000);
       try {
         const response = await fetch(projectForm.action, {
+          signal: controller.signal,
           method: "POST",
           body: new FormData(projectForm),
           headers: {
@@ -223,10 +242,12 @@ export function initProjectForm() {
           formStatus.textContent = t("contact.failure");
         }
       } finally {
+        window.clearTimeout(timeout);
         setSubmitState(false);
       }
     });
 
+    refreshLocalizedForm();
     subscribeLocaleChange(refreshLocalizedForm);
   }
 }

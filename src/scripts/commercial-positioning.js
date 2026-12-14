@@ -2,6 +2,7 @@ import { fetchVisiblePlans, isConfigured } from "./supabase-public.js";
 import { getLocale, subscribeLocaleChange, t } from "./i18n/index.js";
 import { listPublicPlans, planRowToViewModel, refreshPublicPlansForLocale, resetPublicPlansToFallback, setPublicPlanRows } from "./public-plan-store.js";
 import { observeReveal } from "./reveal.js";
+import { formatServiceEstimate } from "./service-estimates.js";
 
 export function localizePlanRow(row, basePlan = {}, locale = "pt-BR") {
   return planRowToViewModel({ ...basePlan, ...row }, 0, locale);
@@ -11,36 +12,35 @@ let localeSubscribed = false;
 
 const PRODUCT_OPTIONS = {
   "pt-BR": [
-    ["landing-page", "01", "Landing Page", "Campanha, oferta, serviço ou página de lançamento.", "CONVERSÃO", "R$ 800 – R$ 1.500", "1–3 semanas"],
-    ["portfolio", "02", "Portfólio", "Presença digital para profissional, criador ou marca.", "IDENTIDADE", "R$ 1.200 – R$ 2.500", "2–4 semanas"],
-    ["institutional-website", "03", "Site Institucional", "Site completo com múltiplas páginas e estrutura escalável.", "ESTRUTURA", "R$ 2.500 – R$ 4.500", "3–6 semanas"],
-    ["e-commerce", "04", "E-commerce", "Loja virtual com catálogo, experiência de compra e conversão.", "COMÉRCIO", "R$ 4.000 – R$ 8.000", "5–9 semanas"],
-    ["web-system", "05", "Sistema Web", "Dashboard, plataforma interna, portal ou ferramenta operacional.", "SISTEMA", "R$ 6.000 – R$ 12.000", "6–12 semanas"],
-    ["automation", "06", "Automação / Integrações", "Processos automáticos, APIs, alertas, sincronizações e redução de trabalho manual.", "AUTOMAÇÃO", "A partir de R$ 5.000", "4–10 semanas"],
-    ["ai-solution", "07", "IA / Assistente Inteligente", "Assistentes, agentes, voz, visão, memória ou IA integrada ao seu sistema.", "INTELIGÊNCIA", "Sob escopo", "Sob escopo"],
-    ["other", "08", "Projeto Personalizado", "Uma necessidade que precisa de diagnóstico técnico antes de ganhar um formato.", "PERSONALIZADO", "A definir", "A definir"],
+    ["landing-page", "01", "Landing Page", "Campanha, oferta, serviço ou página de lançamento.", "CONVERSÃO"],
+    ["portfolio", "02", "Portfólio", "Presença digital para profissional, criador ou marca.", "IDENTIDADE"],
+    ["institutional-website", "03", "Site Institucional", "Site completo com múltiplas páginas e estrutura escalável.", "ESTRUTURA"],
+    ["e-commerce", "04", "E-commerce", "Loja virtual com catálogo, experiência de compra e conversão.", "COMÉRCIO"],
+    ["web-system", "05", "Sistema Web", "Dashboard, plataforma interna, portal ou ferramenta operacional.", "SISTEMA"],
+    ["automation", "06", "Automação / Integrações", "Processos automáticos, APIs, alertas, sincronizações e redução de trabalho manual.", "AUTOMAÇÃO"],
+    ["ai-solution", "07", "IA / Assistente Inteligente", "Assistentes, agentes, voz, visão, memória ou IA integrada ao seu sistema.", "INTELIGÊNCIA"],
+    ["other", "08", "Projeto Personalizado", "Uma necessidade que precisa de diagnóstico técnico antes de ganhar um formato.", "PERSONALIZADO"],
   ],
   en: [
-    ["landing-page", "01", "Landing Page", "Campaign, offer, service or launch page.", "CONVERSION", "R$ 800 – R$ 1,500", "1–3 weeks"],
-    ["portfolio", "02", "Portfolio", "Digital presence for a professional, creator or brand.", "IDENTITY", "R$ 1,200 – R$ 2,500", "2–4 weeks"],
-    ["institutional-website", "03", "Institutional Website", "A full website with multiple pages and a scalable structure.", "STRUCTURE", "R$ 2,500 – R$ 4,500", "3–6 weeks"],
-    ["e-commerce", "04", "E-commerce", "Online store with catalog, buying experience and conversion.", "COMMERCE", "R$ 4,000 – R$ 8,000", "5–9 weeks"],
-    ["web-system", "05", "Web System", "Dashboard, internal platform, portal or operational tool.", "SYSTEM", "R$ 6,000 – R$ 12,000", "6–12 weeks"],
-    ["automation", "06", "Automation / Integrations", "Automated processes, APIs, alerts, syncs and less manual work.", "AUTOMATION", "From R$ 5,000", "4–10 weeks"],
-    ["ai-solution", "07", "AI / Intelligent Assistant", "Assistants, agents, voice, vision, memory or AI integrated into your system.", "INTELLIGENCE", "Scoped", "Scoped"],
-    ["other", "08", "Custom Project", "A need that deserves technical diagnosis before it becomes a format.", "CUSTOM", "To define", "To define"],
+    ["landing-page", "01", "Landing Page", "Campaign, offer, service or launch page.", "CONVERSION"],
+    ["portfolio", "02", "Portfolio", "Digital presence for a professional, creator or brand.", "IDENTITY"],
+    ["institutional-website", "03", "Institutional Website", "A full website with multiple pages and a scalable structure.", "STRUCTURE"],
+    ["e-commerce", "04", "E-commerce", "Online store with catalog, buying experience and conversion.", "COMMERCE"],
+    ["web-system", "05", "Web System", "Dashboard, internal platform, portal or operational tool.", "SYSTEM"],
+    ["automation", "06", "Automation / Integrations", "Automated processes, APIs, alerts, syncs and less manual work.", "AUTOMATION"],
+    ["ai-solution", "07", "AI / Intelligent Assistant", "Assistants, agents, voice, vision, memory or AI integrated into your system.", "INTELLIGENCE"],
+    ["other", "08", "Custom Project", "A need that deserves technical diagnosis before it becomes a format.", "CUSTOM"],
   ],
 };
 
 function productOptions() {
-  return (PRODUCT_OPTIONS[getLocale()] || PRODUCT_OPTIONS["pt-BR"]).map(([value, index, name, description, tag, budget, timeline]) => ({
+  return (PRODUCT_OPTIONS[getLocale()] || PRODUCT_OPTIONS["pt-BR"]).map(([value, index, name, description, tag]) => ({
     value,
     index,
     name,
     description,
     tag,
-    budget,
-    timeline,
+    ...formatServiceEstimate(value, getLocale()),
   }));
 }
 
@@ -198,6 +198,22 @@ function hydrateProjectForm() {
   const budgetLabel = budgetWrapper?.querySelector("label");
   if (budgetLabel) budgetLabel.textContent = t("commercial.budgetLabel");
   if (budgetField) budgetField.placeholder = t("commercial.budgetPlaceholder");
+  // These estimates refer to individual services, not fixed-price plan offers.
+  if (budgetWrapper && budgetField) {
+    let hint = budgetWrapper.querySelector("[data-budget-estimate-note]");
+    if (!hint) {
+      hint = document.createElement("p");
+      hint.id = "project-budget-estimate-note";
+      hint.dataset.budgetEstimateNote = "";
+      budgetField.after(hint);
+      const describedBy = new Set((budgetField.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+      describedBy.add(hint.id);
+      budgetField.setAttribute("aria-describedby", [...describedBy].join(" "));
+    }
+    hint.textContent = getLocale() === "en"
+      ? "Service estimate only; plan pricing and the final proposal depend on scope."
+      : "Estimativa por serviço; o valor do plano e da proposta final depende do escopo.";
+  }
   const budgetOptions = budgetWrapper?.querySelector(".field-options");
   if (budgetOptions) {
     const values = [...new Set(optionsData.map((option) => option.budget))];

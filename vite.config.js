@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
+import { SERVICE_PAGES, SERVICE_PAGE_STYLE, renderServicePage } from "./scripts/service-pages.mjs";
+const servicePage = (page) => renderServicePage(page, { siteUrl: SITE_URL, siteName: SITE_NAME, ogImage: OG_IMAGE });
 
 import { plansBlockMatches, readPlansBlock } from "./scripts/plans-block.mjs";
 import { renderPlanCards } from "./src/scripts/plans-renderer.js";
@@ -205,6 +207,8 @@ function spaceUndergroundBuild() {
         "robots.txt": renderRobots(),
         "sitemap.xml": renderSitemap(),
         "404.html": render404(),
+        "service-pages.css": SERVICE_PAGE_STYLE,
+        ...Object.fromEntries(SERVICE_PAGES.map((page) => [page.route + "index.html", servicePage(page)])),
       };
 
       for (const [fileName, source] of Object.entries(files)) {
@@ -217,6 +221,11 @@ function spaceUndergroundBuild() {
         "/robots.txt": ["text/plain", renderRobots],
         "/sitemap.xml": ["application/xml", renderSitemap],
         "/404.html": ["text/html", render404],
+        "/service-pages.css": ["text/css", () => SERVICE_PAGE_STYLE],
+        ...Object.fromEntries(SERVICE_PAGES.flatMap((page) => [
+          ["/" + page.route, ["text/html", () => servicePage(page)]],
+          ["/" + page.route + "index.html", ["text/html", () => servicePage(page)]],
+        ])),
       };
 
       server.middlewares.use((request, response, next) => {
