@@ -398,6 +398,27 @@ class SupabaseService:
 
     # -- commercial ----------------------------------------------------------
 
+    async def insert_website_opportunity(self, row: dict[str, Any]) -> None:
+        """Insert only a new website lead; duplicate deliveries never update it."""
+        self._require_configuration()
+        allowed = {"id", "title", "stage", "source", "priority", "contact_name", "email", "company", "notes"}
+        if set(row) != allowed or not is_uuid(row.get("id", "")):
+            raise SupabaseError("Invalid website opportunity.")
+        if (row["stage"], row["source"], row["priority"]) != ("NEW", "WEBSITE", "MEDIUM"):
+            raise SupabaseError("Invalid website opportunity defaults.")
+        headers = {
+            **_service_headers(self._settings.supabase_service_role_key),
+            "Prefer": "resolution=ignore-duplicates,return=minimal",
+        }
+        response = await self._send(
+            "POST", "commercial_opportunities", headers=headers,
+            params={"on_conflict": "id"}, json=row, label="website_intake",
+        )
+        # Do not use _raise_for: upstream error bodies may contain contact data.
+        if response.status_code >= 300:
+            raise SupabaseUnavailable("Website opportunity insert failed.")
+
+
     async def get_opportunity(self, opportunity_id: str) -> dict[str, Any]:
         identifier = str(opportunity_id or "").strip()
         if not is_uuid(identifier):
