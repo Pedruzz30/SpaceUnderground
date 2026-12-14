@@ -68,14 +68,13 @@ def opportunity_from_payload(payload: Any, expected_form: str) -> dict[str, Any]
     date = field("_date", 100, True)
     if field("_gotcha", 200):
         raise ValueError("Spam field")
-    # Formspree retries carry the same submission. Prefer its stable id when
-    # present; otherwise use the documented date and normalized fields.
-    external_id = field("_id", 200) or field("id", 200)
+    # Do not trust an arbitrary form field as a provider-assigned identifier.
+    # Use the documented submission date and normalized fields.
     canonical = json.dumps(
         [date, name, email, kind, message, company, budget, timeline, offer, source, locale, outcome],
         ensure_ascii=False, separators=(",", ":"),
     )
-    identity = external_id or hashlib.sha256(canonical.encode()).hexdigest()
+    identity = hashlib.sha256(canonical.encode()).hexdigest()
     # The primary key deduplicates retries atomically in Postgres.
     row_id = str(uuid5(NAMESPACE_URL, f"spaceunderground:formspree:{expected_form}:{identity}"))
     notes = "\n".join(
