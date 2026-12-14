@@ -12,10 +12,12 @@ npm run preview  # serve o dist/ para conferir o build final
 npm run plans    # reescreve os cards de Plans no index.html a partir do registry
 ```
 
-Publicação é automática: todo push na `main` dispara
-[`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml),
-que roda `npm run build` e joga o `dist/` no GitHub Pages. Não commite `dist/` —
-ele é ignorado no `.gitignore` e regerado no CI.
+A URL canônica do site público é https://spaceunderground.netlify.app/.
+O Admin está em https://space-underground-admin.netlify.app/. O workflow
+[de GitHub Pages](.github/workflows/deploy-pages.yml) continua existindo como
+publicação alternativa; não confunda seu deploy com o deploy oficial Netlify.
+Confira o commit publicado de cada projeto na Netlify antes de uma release.
+Não commite `dist/`: ele é gerado pelo build.
 
 ## Mapa do projeto
 
@@ -115,8 +117,8 @@ src/scripts/
 | Texto de uma seção | `index.html`, na `<section>` do id correspondente |
 | Visual de uma seção | `src/styles/sections/<nome>.css` |
 | Comportamento em telas menores | `src/styles/responsive.css` |
-| Publicar um case novo no Selected Work | `src/scripts/project-registry.js`: troque um `slot-00x` reservado pelos dados reais (e tire o `data-slot-reserved` do botão e da linha do índice no HTML) |
-| Preço, prazo ou escopo de um plano | `src/scripts/plans-registry.js`, **e só ali** — o card e o modal leem do mesmo lugar |
+| Publicar um case novo no Selected Work | Admin/Supabase: publicação editorial e visibilidade. Resposta vazia ou falha do banco não reintroduz cases locais. |
+| Preço, prazo ou escopo de um plano | Admin/Supabase (dados ativos); `src/scripts/plans-registry.js` é o fallback de planos. |
 | Endereço público do site (domínio novo) | `SITE_URL` em `site.config.js`. canonical, OG, JSON-LD, sitemap e robots acompanham |
 | Título, descrição ou e-mail públicos | `site.config.js` |
 | Trocar um PNG de `public/` | troque o PNG, rode `node scripts/optimize-images.mjs` e atualize os `width`/`height` do `<picture>` correspondente |
@@ -147,9 +149,7 @@ src/scripts/
   `npm run plans`. A mesma trava pega o caminho contrário — mexer no registry e
   esquecer de regerar. O CI roda o build, então divergência não chega ao ar.
 - **Nenhuma URL pública escrita à mão.** Tudo deriva de `SITE_URL`.
-- **A interface pública é EN-first.** Texto que o visitante lê fica em inglês;
-  comentário de código e este README seguem em português. Moeda não é idioma:
-  os preços continuam em R$. Não há (e por ora não haverá) seletor PT/EN.
+- **A interface pública é bilíngue (pt-BR/en).** Traduções ficam em `src/scripts/i18n/`; valores comerciais permanecem em BRL. Teste os dois idiomas e a troca de idioma durante interações.
 - **Imagem grande entra por `<picture>` com `width`/`height`.** As dimensões
   são as reais do arquivo servido — é o que reserva o espaço e evita layout
   shift. O notebook do hero é o LCP: ele nunca leva `loading="lazy"`.
