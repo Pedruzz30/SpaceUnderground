@@ -20,16 +20,19 @@ try {
   const page = await browser.newPage({ locale: "pt-BR", reducedMotion: "reduce" });
   let failProjects = false;
   let submissions = 0;
+  let submittedBody = "";
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (url.hostname.endsWith(".supabase.co")) {
+      if (url.pathname === "/rest/v1/plans" && failProjects) return route.fulfill({ status: 503, headers: cors, json: { error: "offline" } });
       if (url.pathname === "/rest/v1/projects" && failProjects) return route.fulfill({ status: 503, headers: cors, json: { error: "offline" } });
       return route.fulfill({ status: 200, headers: cors, json: [] });
     }
     if (url.hostname === "formspree.io") {
       submissions++;
+      submittedBody = route.request().postData() || "";
       await sleep(200);
       return route.fulfill({ status: 200, headers: cors, json: { ok: true } });
     }
@@ -45,6 +48,15 @@ try {
   await page.waitForFunction(() => document.querySelector("#work")?.getAttribute("data-projects-source") === "unavailable");
   assert.equal(await state.locator(".signal-ui__slot[data-category]").count(), 0);
   assert.equal(await state.locator("[data-viewer-link][href]").count(), 0);
+  await page.locator('[data-project="plan-plus"]').first().click();
+  await page.locator("[data-dialog-contact]").click();
+  assert.equal(await page.locator("[name=offer_interest]").inputValue(), "plan:plan-plus");
+  assert.equal(await page.locator("[data-offer-context]").isVisible(), true);
+  await page.locator("[data-clear-offer]").click();
+  assert.equal(await page.locator("[data-offer-context]").isVisible(), false);
+  await page.locator('[data-recurring="essential"]').click();
+  assert.equal(await page.locator("[name=offer_interest]").inputValue(), "recurring:essential");
+  assert.equal(await page.locator("#project-need").inputValue(), "other");
   await page.locator('[data-product-option][data-value="e-commerce"]').click();
   assert.equal(await page.locator("#project-budget").inputValue(), "R$ 4.000 – R$ 8.000");
   await page.locator("#project-budget").fill("R$ 7.000");
@@ -57,12 +69,28 @@ try {
   await page.locator("#project-request").evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
   await page.waitForFunction(() => document.querySelector("#project-request")?.getAttribute("aria-busy") === "false");
   assert.equal(submissions, 1);
+  assert.match(submittedBody, /recurring:essential/);
+  assert.match(submittedBody, /source_page/);
+  assert.equal(await page.locator("[data-offer-context]").isVisible(), false);
   assert.equal(await page.locator("#project-name").inputValue(), "");
   for (const path of ["/servicos/sites/", "/servicos/sistemas/", "/servicos/automacao/"]) {
     const response = await page.goto(base + path);
     assert.equal(response.status(), 200);
     assert.equal(await page.locator("h1").count(), 1);
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + "/servicos/sistemas/");
+  await page.locator(".cta").click();
+  assert.equal(await page.locator("#project-need").inputValue(), "web-system");
+  assert.ok(await page.locator(".project-form__privacy").first().isVisible());
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "home has no document-level horizontal overflow at 390px");
+  await page.goto(base + "/servicos/automacao/");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "service page fits mobile");
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Blocked", "SecurityError"); } });
+  });
+  await page.goto(base + "/?service=automacao#project-request");
+  assert.equal(await page.locator("#project-need").inputValue(), "automation");
   console.log("Public reliability smoke tests passed (all external APIs mocked).");
 } finally {
   await browser?.close();
