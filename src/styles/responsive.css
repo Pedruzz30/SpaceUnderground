@@ -666,3 +666,33 @@
     transform: none;
   }
 }
+
+/* Mobile grids must be allowed to shrink below their children's min-content
+   size (long translated headings, CTA labels, and form input text). */
+@media (max-width: 760px) {
+  .section-heading--row,
+  .plans__grid,
+  .plans__commercial-note,
+  .timeline,
+  .about__inner,
+  .about__notes,
+  .footer__top,
+  .project-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-heading--row > *,
+  .plans__commercial-note > *,
+  .about__inner > *,
+  .footer__top > *,
+  .footer__nav > *,
+  .project-form__grid > * { min-width: 0; }
+  .section-heading h2,
+  .about__copy h2,
+  .plans__commercial-note .text-link,
+  .footer__nav a {
+    overflow-wrap: anywhere;
+  }
+  .plans__commercial-note .text-link { white-space: normal; }
+  .footer__nav a { max-width: 100%; }
+}
