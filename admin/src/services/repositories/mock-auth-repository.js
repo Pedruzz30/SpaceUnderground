@@ -108,6 +108,10 @@ export const mockAuthRepository = {
     sessionStorage.removeItem(SESSION_KEY);
   },
 
+  async expireSession(sessionId) {
+    if (readSession()?.sessionId === sessionId) sessionStorage.removeItem(SESSION_KEY);
+  },
+
   async getSession() {
     return readSession();
   },

@@ -1,0 +1,28 @@
+name: Admin session security
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "admin/**"
+      - ".github/workflows/admin-session-security.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: node --test tests/session-policy.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/admin-session-expiry.mjs

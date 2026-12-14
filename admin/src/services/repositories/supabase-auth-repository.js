@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "../../lib/supabase.js";
 import { toDataError } from "../errors.js";
 import { t } from "../../i18n/index.js";
+import { sessionIdFromToken } from "../../security/session-policy.js";
 
 // Authentication proves who you are; the database decides what you may do
 // (public.my_access(), read by the access service). The legacy admins row is
@@ -26,6 +27,7 @@ async function describeSession(supabase, session) {
       lastSignInAt: session.user.last_sign_in_at ?? null,
       createdAt: session.user.created_at ?? null,
     },
+    ...(sessionIdFromToken(session.access_token) ? { sessionId: sessionIdFromToken(session.access_token) } : {}),
     isAdmin: Boolean(membership),
     role: membership?.role ?? null,
     expiresAt: session.expires_at ? new Date(session.expires_at * 1000).toISOString() : null,
@@ -46,6 +48,16 @@ export const supabaseAuthRepository = {
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.signOut();
     if (error) throw toDataError(error, t("errors.data.signOut"));
+  },
+
+  // An idle tab must never revoke a newer login or another device.
+  async expireSession(sessionId) {
+    const auth = getSupabaseClient().auth;
+    const { data, error } = await auth.getSession();
+    if (error) throw error;
+    if (!sessionId || sessionIdFromToken(data?.session?.access_token) !== sessionId) return;
+    const result = await auth.signOut({ scope: "local" });
+    if (result.error) throw result.error;
   },
 
   async getSession() {

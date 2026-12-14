@@ -150,6 +150,8 @@ export default {
     password: "SENHA",
     submit: "ACESSAR SISTEMA",
     signingIn: "ENTRANDO...",
+    sessionExpired: "Sua sessão expirou por segurança. Entre novamente para continuar.",
+    sessionUnavailable: "Não foi possível proteger sua sessão neste navegador. Verifique o armazenamento local e tente novamente.",
     restricted: "ACESSO RESTRITO / SOMENTE PESSOAS AUTORIZADAS",
     error: "Não foi possível entrar.",
     forgot: "Esqueci minha senha",
