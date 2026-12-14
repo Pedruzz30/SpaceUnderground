@@ -32,8 +32,8 @@ covers timestamp and raw body, uses constant-time comparison, rejects
 timestamps beyond five minutes, limits body size, checks the form and accepts
 only bounded website fields. The storage operation uses a deterministic
 primary key and ignore-duplicates, so a retry cannot overwrite CRM edits.
-Fallback deduplication uses the documented submission date and normalized
-fields if no provider ID is present. Verify actual provider retry identity
+Deduplication uses the documented submission date and normalized fields;
+no arbitrary submitted id controls the primary key. Verify actual provider retry identity
 before enabling production. No payload or email is intentionally logged.
 
 ## Metrics
