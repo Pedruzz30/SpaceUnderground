@@ -10,6 +10,7 @@
 
 import { getLocale, subscribeLocaleChange, t } from "./i18n/index.js";
 import { RECURRING_PACKAGES } from "./recurring-registry.js";
+import { observeReveal } from "./reveal.js";
 
 const SECTION_ID = "recurring";
 let rendered = false;
@@ -102,5 +103,6 @@ export function initRecurringSection() {
   subscribeLocaleChange(() => {
     if (!rendered) return;
     section.innerHTML = sectionMarkup();
+    observeReveal(section);
   });
 }
