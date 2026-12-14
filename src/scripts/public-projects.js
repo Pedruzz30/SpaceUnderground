@@ -4,10 +4,9 @@
 import { projects } from "./project-registry.js";
 import { getLocale, subscribeLocaleChange, t } from "./i18n/index.js";
 import { fetchPublishedProjects, isConfigured, signPaths } from "./supabase-public.js";
-import { getActiveProjectKey, refreshProjectViewerSlots, showProject } from "./signal-frame.js";
+import { getActiveProjectKey, refreshProjectViewerSlots, resetProjectViewer, showProject } from "./signal-frame.js";
 import { resolvePoster } from "./project-posters.js";
 import { resolvePublicUrl } from "./public-url.js";
-import { FALLBACK_PROJECTS } from "./project-fallback.js";
 
 const SOURCE_ATTRIBUTE = "data-projects-source";
 let subscribedToLocale = false;
@@ -269,6 +268,7 @@ function initFilters() {
 
 function renderUnavailable(message = t("work.unavailable")) {
   clearRegistry();
+  resetProjectViewer();
   const rail = document.querySelector(".signal-ui__rail-track");
   const index = document.querySelector(".case-index__list");
   const title = document.querySelector("[data-viewer-name]");
@@ -307,18 +307,6 @@ function renderFromRows(rows, signed, { preferredKey = "", preserveMode = false,
   applyFilter(activeFilter);
 }
 
-// Supabase is the source of truth; the fallback is only shown when live data
-// is impossible — unconfigured, request error, or an empty result set. The
-// shape is identical to a Supabase row so renderFromRows() needs no branches.
-function renderFallback({ preferredKey = "", preserveMode = false } = {}) {
-  if (!FALLBACK_PROJECTS.length) return false;
-  lastRows = FALLBACK_PROJECTS;
-  lastSigned = new Map();
-  markMedia("ready");
-  renderFromRows(FALLBACK_PROJECTS, lastSigned, { preferredKey, preserveMode, source: "fallback" });
-  return true;
-}
-
 export async function initPublicProjects() {
   initFilters();
   if (!subscribedToLocale) {
@@ -335,7 +323,8 @@ export async function initPublicProjects() {
     });
   }
   if (!isConfigured()) {
-    if (renderFallback({ preferredKey: getActiveProjectKey() })) return;
+    lastRows = null;
+    lastSigned = new Map();
     renderUnavailable();
     markSection("unconfigured");
     markMedia("unavailable");
@@ -355,9 +344,9 @@ export async function initPublicProjects() {
     }
 
     if (!rows.length) {
-      // Published nothing is a valid state during setup — show the bundled
-      // case shelf so the vitrine never looks empty to a visitor.
-      if (renderFallback({ preferredKey: getActiveProjectKey() })) return;
+      // A successful empty response is an editorial decision, not an outage.
+      lastRows = [];
+      lastSigned = new Map();
       renderUnavailable(t("work.empty"));
       markSection("empty");
       markMedia("unavailable");
@@ -391,10 +380,8 @@ export async function initPublicProjects() {
     markMedia(mediaState);
     renderFromRows(rows, signed, { preferredKey: getActiveProjectKey() });
   } catch (error) {
-    if (renderFallback({ preferredKey: getActiveProjectKey() })) {
-      console.warn("[projects] Supabase unavailable; showing bundled cases.", error);
-      return;
-    }
+    lastRows = null;
+    lastSigned = new Map();
     renderUnavailable();
     markSection("unavailable");
     markMedia("unavailable");
