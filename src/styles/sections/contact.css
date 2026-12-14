@@ -496,3 +496,28 @@
   font-size: 0.78rem;
   line-height: 1.5;
 }
+
+/* Explicit, removable offer context. Never hide this selection in the payload. */
+.project-form__interest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--bg-secondary);
+}
+.project-form__interest[hidden] { display: none; }
+.project-form__interest strong { color: var(--accent); }
+.project-form__interest button {
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.project-form__privacy { color: #b5b5b1; font-size: 0.85rem; line-height: 1.65; overflow-wrap: anywhere; }
+.project-form__privacy a { color: var(--text); text-decoration: underline; text-underline-offset: 0.15em; }

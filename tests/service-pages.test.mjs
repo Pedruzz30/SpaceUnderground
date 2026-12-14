@@ -11,7 +11,7 @@ test("every static service page has a unique sitemap route, title and canonical"
     assert.ok(ROUTES.includes(page.route));
     const html = renderServicePage(page, { siteUrl: SITE_URL, siteName: SITE_NAME, ogImage: OG_IMAGE });
     assert.ok(html.includes('rel="canonical" href="' + new URL(page.route, SITE_URL).href + '"'));
-    assert.ok(html.includes('href="../../#project-request"'));
+    assert.ok(html.includes('href="../../?service=' + page.route.split("/")[1] + '#project-request"'));
     assert.match(html, /<html lang="pt-BR">/);
     assert.equal((html.match(/<h1>/g) || []).length, 1);
   }

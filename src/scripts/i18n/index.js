@@ -27,7 +27,9 @@ export function normalizeLocale(value) {
 }
 
 export function resolveLocale({ saved, languages } = {}) {
-  const stored = normalizeLocale(saved ?? globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY));
+  let persisted = null;
+  try { persisted = globalThis.localStorage?.getItem(LOCALE_STORAGE_KEY); } catch { /* Storage may be blocked. */ }
+  const stored = normalizeLocale(saved ?? persisted);
   if (stored) return stored;
   for (const language of languages ?? globalThis.navigator?.languages ?? [globalThis.navigator?.language].filter(Boolean)) {
     const locale = normalizeLocale(language);
@@ -48,7 +50,9 @@ export function t(key, params = {}) {
 
 export function setLocale(locale, { persist = true } = {}) {
   const next = normalizeLocale(locale) || DEFAULT_LOCALE;
-  if (persist) globalThis.localStorage?.setItem(LOCALE_STORAGE_KEY, next);
+  if (persist) {
+    try { globalThis.localStorage?.setItem(LOCALE_STORAGE_KEY, next); } catch { /* Locale still works for this page. */ }
+  }
   currentLocale = next;
   if (globalThis.document?.documentElement) {
     document.documentElement.lang = next;

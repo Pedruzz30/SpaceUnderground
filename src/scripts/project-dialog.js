@@ -32,6 +32,7 @@ export function initProjectDialog() {
   const dialogClose = projectDialog.querySelector("[data-dialog-close]");
   const dialogContact = projectDialog.querySelector("[data-dialog-contact]");
   let previousBodyOverflow = "";
+  let selectedPlanKey = "";
 
   const restoreDialogState = () => {
     document.body.style.overflow = previousBodyOverflow;
@@ -91,6 +92,7 @@ export function initProjectDialog() {
     if (!plan) return;
 
     event.preventDefault();
+    selectedPlanKey = plan.key;
     fillDialog(plan);
 
     previousBodyOverflow = document.body.style.overflow;
@@ -108,6 +110,7 @@ export function initProjectDialog() {
     closeProjectDialog();
     if (!target) return;
     event.preventDefault();
+    if (selectedPlanKey) target.dispatchEvent(new CustomEvent("commercial:offer", { detail: { kind: "plan", key: selectedPlanKey } }));
     window.requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
   });
   projectDialog.addEventListener("close", restoreDialogState);

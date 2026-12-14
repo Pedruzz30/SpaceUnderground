@@ -666,3 +666,51 @@
     transform: none;
   }
 }
+
+/* Mobile grids must be allowed to shrink below their children's min-content
+   size (long translated headings, CTA labels, and form input text). */
+@media (max-width: 760px) {
+  .section-heading--row,
+  .plans__grid,
+  .plans__commercial-note,
+  .timeline,
+  .about__inner,
+  .about__notes,
+  .footer__top,
+  .project-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-heading--row > *,
+  .plans__commercial-note > *,
+  .about__inner > *,
+  .footer__top > *,
+  .footer__nav > *,
+  .project-form__grid > * { min-width: 0; }
+  .section-heading h2,
+  .about__copy h2,
+  .plans__commercial-note .text-link,
+  .footer__nav a {
+    overflow-wrap: anywhere;
+  }
+  .plans__commercial-note .text-link { white-space: normal; }
+  .footer__nav a { max-width: 100%; }
+}
+
+/* The artwork intentionally extends beyond its frame. Keep that paint
+   overflow local, and allow the form's native controls to shrink. */
+@media (max-width: 760px) {
+  html { overflow-x: clip; }
+  body { min-width: min(320px, 100%); }
+  .hero, .statement, .contact { overflow-x: clip; overflow-y: clip; }
+  .project-form, .project-form__grid, .form-field {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  .project-form__grid { position: relative; }
+  .form-field input, .form-field select, .form-field textarea {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .project-form__interest > * { min-width: 0; overflow-wrap: anywhere; }
+}
