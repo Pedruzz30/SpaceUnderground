@@ -76,6 +76,8 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "SUPABASE_URL",
         "SUPABASE_SERVICE_ROLE_KEY",
         "SCHEDULER_TOKEN",
+        "FORMSPREE_SIGNING_SECRET",
+        "FORMSPREE_FORM_ID",
         "ADMIN_ORIGIN",
         "ADMIN_JWT_AUTH",
         "APP_TIMEZONE",
