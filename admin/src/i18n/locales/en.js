@@ -150,6 +150,8 @@ export default {
     password: "PASSWORD",
     submit: "ACCESS CONTROL SYSTEM",
     signingIn: "SIGNING IN...",
+    sessionExpired: "Your session expired for security. Sign in again to continue.",
+    sessionUnavailable: "Your session could not be protected in this browser. Check local storage and try again.",
     restricted: "RESTRICTED / AUTHORIZED PERSONNEL ONLY",
     error: "Unable to sign in.",
     forgot: "Forgot password",
