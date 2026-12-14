@@ -5,6 +5,7 @@ import { login } from "../services/auth-service.js";
 import { describeError } from "../services/errors.js";
 import { t } from "../i18n/index.js";
 import { escapeHtml } from "../utils/html.js";
+import { hasExpiredNotice } from "../security/session-policy.js";
 
 // Sign-in is email and the person's own password; MFA follows when their
 // account has it. There is no sign-up here: access is by invitation only.
@@ -41,6 +42,7 @@ export const loginPage = {
         </div>
         <p class="login-panel__copy" data-i18n="login.copy">${t("login.copy")}</p>
 
+        ${hasExpiredNotice() ? `<p class="login-panel__copy" role="status" data-session-expired data-i18n="login.sessionExpired">${escapeHtml(t("login.sessionExpired"))}</p>` : ""}
         <form class="login-form" data-login-form>
           <div class="field">
             <label for="login-email" data-i18n="login.email">${t("login.email")}</label>
