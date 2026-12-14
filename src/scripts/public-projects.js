@@ -15,6 +15,7 @@ let subscribedToLocale = false;
 // that are still valid.
 let lastRows = null;
 let lastSigned = new Map();
+let requestVersion = 0;
 
 const isStoragePath = (value) => Boolean(value) && !/^(https?:|data:|blob:|\/|\.{1,2}\/)/i.test(value);
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -277,7 +278,7 @@ function renderUnavailable(message = t("work.unavailable")) {
 
   if (rail) rail.innerHTML = "";
   if (index) index.innerHTML = `<li><span class="case-index__row is-reserved"><span class="case-index__name">${escapeHtml(message)}</span></span></li>`;
-  if (title) title.textContent = t("work.title");
+  if (title) title.textContent = t("work.namePending");
   if (description) description.textContent = message;
   if (specs) specs.textContent = t("work.statusUnavailable");
 }
@@ -308,6 +309,7 @@ function renderFromRows(rows, signed, { preferredKey = "", preserveMode = false,
 }
 
 export async function initPublicProjects() {
+  const version = ++requestVersion;
   initFilters();
   if (!subscribedToLocale) {
     subscribedToLocale = true;
@@ -343,6 +345,7 @@ export async function initPublicProjects() {
       console.info("[projects] Recovered after a transient Supabase failure.", firstError);
     }
 
+    if (version !== requestVersion) return;
     if (!rows.length) {
       // A successful empty response is an editorial decision, not an outage.
       lastRows = [];
@@ -375,11 +378,13 @@ export async function initPublicProjects() {
       }
     }
 
+    if (version !== requestVersion) return;
     lastRows = rows;
     lastSigned = signed;
     markMedia(mediaState);
     renderFromRows(rows, signed, { preferredKey: getActiveProjectKey() });
   } catch (error) {
+    if (version !== requestVersion) return;
     lastRows = null;
     lastSigned = new Map();
     renderUnavailable();
