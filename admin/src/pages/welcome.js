@@ -69,7 +69,7 @@ export const welcomePage = {
       }
     }
 
-    const session = await getSession();
+    const session = await getSession({ fresh: Boolean(link) });
     if (!session) {
       window.location.hash = "#/login";
       return;
