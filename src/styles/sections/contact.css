@@ -489,3 +489,10 @@
   letter-spacing: 0.1em;
   writing-mode: vertical-rl;
 }
+
+/* Clarifies estimates without competing with the form fields. */
+[data-budget-estimate-note] {
+  color: #b5b5b1;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
