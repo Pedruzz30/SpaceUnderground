@@ -582,6 +582,40 @@ function createProjectViewer(frame, preview) {
     preview.refresh();
   };
 
+  function reset() {
+    activeKey = "";
+    preview.setMode("overview");
+    preview.setSource({ url: "", previewUrl: "", poster: "", title: t("work.livePreviewTitle") });
+    frame.dispatchEvent(new Event("live-preview:release"));
+    accentTargets.forEach((target) => target.style.removeProperty("--accent"));
+    for (const key of ["index", "eyebrow", "client", "category", "description", "address", "system", "label", "origin", "coordinates", "name", "placeholderCase", "placeholderName", "year", "specs"]) {
+      write(fields[key], "");
+    }
+    fields.links.forEach((link) => {
+      link.removeAttribute("href");
+      link.removeAttribute("aria-label");
+      link.setAttribute("aria-disabled", "true");
+    });
+    fields.demoLinks.forEach((link) => {
+      link.hidden = true;
+      link.removeAttribute("href");
+    });
+    fields.open.forEach((button) => {
+      button.disabled = true;
+      button.setAttribute("aria-disabled", "true");
+      button.removeAttribute("aria-label");
+    });
+    fields.modules.forEach((button) => {
+      button.hidden = true;
+      button.removeAttribute("aria-label");
+      for (const node of button.querySelectorAll("span, strong, small")) node.textContent = "";
+    });
+    fields.gallery.forEach((node) => {
+      node.hidden = true;
+      node.replaceChildren();
+    });
+  }
+
   function bindSlots() {
     slots = [...root.querySelectorAll("[data-project-slot]")];
     slots.forEach((slot) => {
@@ -611,7 +645,7 @@ function createProjectViewer(frame, preview) {
 
   if (defaultProjectKey) apply(defaultProjectKey);
 
-  return { apply, bindSlots, getActiveKey: () => activeKey };
+  return { apply, reset, bindSlots, getActiveKey: () => activeKey };
 }
 
 export function initSignalFrame() {
@@ -636,4 +670,8 @@ export function showProject(key, { preserveMode = false } = {}) {
 
 export function refreshProjectViewerSlots() {
   viewer?.bindSlots();
+}
+
+export function resetProjectViewer() {
+  viewer?.reset();
 }
