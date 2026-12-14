@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # business workflows or read run history. The Admin never receives it.
     scheduler_token: str = ""
 
+    # Optional provider credential, separate from scheduler and member auth.
+    formspree_signing_secret: str = ""
+    formspree_form_id: str = ""
+
     # When true, a caller may present a Supabase access token as
     # `Authorization: Bearer`. The service asks Supabase who the token belongs
     # to, then asks the database itself -- public.has_permission(), with that
