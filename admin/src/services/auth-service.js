@@ -4,6 +4,7 @@ import { forgetAccess, forgetDirectory, loadAccess, recordSignIn, revokeMySessio
 import { invalidatePendingCount } from "./approval-service.js";
 import { t } from "../i18n/index.js";
 import { PASSWORD_MIN, validateNewPassword } from "../utils/settings-checks.js";
+import { clearExpiredNotice, clearSessionPolicy, currentSessionExpiry, showExpiredNotice, startSessionPolicy } from "../security/session-policy.js";
 
 // The UI asks this service who the user is; it never knows whether the answer
 // came from a mock session or from Supabase Auth.
@@ -28,6 +29,10 @@ export async function login(credentials) {
     const repository = await getAuthRepository();
     cachedSession = await repository.signIn(credentials);
     resolvedOnce = true;
+    if (!cachedSession || !startSessionPolicy(cachedSession)) {
+      await expireSession(cachedSession);
+      throw new DataError(t("login.sessionUnavailable"), { code: "unauthorized" });
+    }
   } catch (error) {
     throw toDataError(error, t("errors.data.signIn"));
   }
@@ -43,11 +48,14 @@ export async function login(credentials) {
     await logout().catch(() => {});
     throw new DataError(t("errors.unauthorized"), { code: "unauthorized" });
   }
+  clearExpiredNotice();
   recordSignIn();
   return cachedSession;
 }
 
 export async function logout() {
+  clearSessionPolicy(cachedSession);
+  clearExpiredNotice();
   try {
     const repository = await getAuthRepository();
     await repository.signOut();
@@ -58,10 +66,24 @@ export async function logout() {
   }
 }
 
-export async function getSession() {
+export async function expireSession(session = cachedSession) {
+  clearSessionPolicy(session);
+  showExpiredNotice();
+  forgetSession();
+  try {
+    await (await getAuthRepository()).expireSession(session?.sessionId);
+  } catch { /* Never restore an expired local session on network failure. */ }
+}
+
+export async function getSession({ fresh = false } = {}) {
   try {
     const repository = await getAuthRepository();
     cachedSession = await repository.getSession();
+    if (cachedSession && (fresh ? !startSessionPolicy(cachedSession) : currentSessionExpiry(cachedSession))) {
+      await expireSession(cachedSession);
+    } else if (cachedSession && fresh) {
+      clearExpiredNotice();
+    }
   } catch {
     // A failed session read means "not signed in" as far as the UI cares.
     cachedSession = null;
@@ -115,6 +137,8 @@ export async function changePassword(password, confirmation) {
 // access token would otherwise live until it expires), then Supabase Auth
 // revokes the refresh tokens.
 export async function signOutEverywhere() {
+  clearSessionPolicy(cachedSession);
+  clearExpiredNotice();
   try {
     await revokeMySessions();
     await (await getAuthRepository()).signOutEverywhere();
