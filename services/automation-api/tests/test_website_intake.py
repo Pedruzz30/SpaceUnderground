@@ -52,6 +52,8 @@ def test_mapping_ignores_privileged_fields_and_is_stable():
     assert row["source"] == "WEBSITE"
     assert "plan:plan-pro" in row["notes"]
     assert row == opportunity_from_payload(p, "example-form")
+    p["submission"]["id"] = "arbitrary-user-input"
+    assert row == opportunity_from_payload(p, "example-form")
     p["submission"]["_date"] = "2026-12-14T10:01:00"
     assert row["id"] != opportunity_from_payload(p, "example-form")["id"]
     with pytest.raises(ValueError):
