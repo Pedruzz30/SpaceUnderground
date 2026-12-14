@@ -47,10 +47,10 @@ header,main,footer{max-width:1080px;margin:auto;padding:24px clamp(20px,5vw,72px
 export function renderServicePage(page, { siteUrl, siteName, ogImage }) {
   const canonical = new URL(page.route, siteUrl).href;
   const title = page.title + " | " + siteName;
-  const home = escape(siteUrl);
+  const home = "../../";
   const features = page.features.map(([heading, copy]) => `<article><h2>${escape(heading)}</h2><p>${escape(copy)}</p></article>`).join("");
   const other = SERVICE_PAGES.filter((item) => item.route !== page.route)
-    .map((item) => `<a href="${escape(new URL(item.route, siteUrl).href)}">${escape(item.title)}</a>`).join("");
+    .map((item) => `<a href="${escape(home + item.route)}">${escape(item.title)}</a>`).join("");
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(page.description)}"><link rel="canonical" href="${escape(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(page.description)}"><meta property="og:url" content="${escape(canonical)}"><meta property="og:image" content="${escape(new URL(ogImage, siteUrl).href)}"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#080808"><link rel="icon" href="${home}favicon.svg"><link rel="stylesheet" href="../../service-pages.css"></head>
 <body><header><a href="${home}">SPACE UNDERGROUND</a><a href="${home}#services">Serviços</a></header><main><p class="label">Estúdio digital / Serviços</p><h1>${escape(page.title)}</h1><p>${escape(page.intro)}</p><div class="features">${features}</div><a class="cta" href="${home}#project-request">Solicitar uma proposta</a><p>O valor e o prazo finais são definidos após entender as necessidades do projeto.</p><nav class="other" aria-label="Outros serviços">${other}</nav></main><footer>SPACE UNDERGROUND — Estúdio digital independente · <a href="${home}#work">Ver projetos</a></footer></body></html>`;
