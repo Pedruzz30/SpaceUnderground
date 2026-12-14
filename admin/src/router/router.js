@@ -27,10 +27,11 @@ import { teamMemberPage } from "../pages/team-member.js";
 import { approvalsPage, myChangesPage } from "../pages/approvals.js";
 import { approvalReviewPage } from "../pages/approval-review.js";
 import { auditPage } from "../pages/audit.js";
-import { getCachedSession, getSession, hasResolvedSession, logout } from "../services/auth-service.js";
+import { expireSession, getCachedSession, getSession, hasResolvedSession, logout } from "../services/auth-service.js";
 import { forgetAccess, loadAccess } from "../services/access-service.js";
 import { pendingApprovalCount } from "../services/approval-service.js";
-import { confirmModal } from "../components/modal.js";
+import { closeModal, confirmModal } from "../components/modal.js";
+import { currentSessionExpiry, watchSessionPolicy } from "../security/session-policy.js";
 import { adminConfigurationErrorMessage, hasAdminConfigurationError } from "../config/env.js";
 import { escapeHtml } from "../utils/html.js";
 import { initI18n, t } from "../i18n/index.js";
@@ -190,6 +191,37 @@ async function runNavigationCleanup() {
 export function initRouter(root) {
   if (!root) return;
   initI18n();
+  let endingSession = false;
+
+  function endExpiredSession() {
+    if (endingSession) return;
+    endingSession = true;
+    ++renderToken;
+    clearNavigationGuard();
+    closeModal();
+    root.inert = true;
+    root.replaceChildren();
+    // Cover even dialogs or data appended outside the router root.
+    document.querySelectorAll(".modal-overlay").forEach(node => node.remove());
+    const finishing = expireSession();
+    // A slow or unavailable network must not keep the old screen usable.
+    let timeout;
+    Promise.race([finishing, new Promise(resolve => { timeout = window.setTimeout(resolve, 3000); })])
+      .finally(() => {
+        window.clearTimeout(timeout);
+        window.history.replaceState(null, "", window.location.pathname + window.location.search + "#/login");
+        window.location.reload();
+      });
+  }
+
+  watchSessionPolicy({ getSession: getCachedSession, onExpire: endExpiredSession });
+  // Avoid a flash of sensitive content from a page restored out of BFCache.
+  window.addEventListener("pagehide", () => {
+    if (getCachedSession()) root.style.visibility = "hidden";
+  });
+  window.addEventListener("pageshow", () => {
+    if (!endingSession) root.style.visibility = "";
+  });
 
   function refreshRouteChrome() {
     const titleNode = root.querySelector("[data-page-title]");
@@ -205,6 +237,11 @@ export function initRouter(root) {
   }
 
   const render = async () => {
+    if (endingSession) return;
+    if (getCachedSession() && currentSessionExpiry(getCachedSession())) {
+      endExpiredSession();
+      return;
+    }
     const requestedRoute = currentRoute();
     const token = ++renderToken;
 
@@ -260,7 +297,8 @@ export function initRouter(root) {
     }
 
     const session = hasResolvedSession() ? getCachedSession() : await getSession();
-    if (token !== renderToken) return;
+    if (token !== renderToken || endingSession) return;
+    if (session && currentSessionExpiry(session)) { endExpiredSession(); return; }
 
     if (requestedRoute !== "/login" && !session) {
       window.location.hash = "#/login";
