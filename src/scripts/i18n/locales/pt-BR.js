@@ -379,7 +379,7 @@ export default {
     success: "Solicitação recebida. Respondemos em até 1 dia útil.",
     invalid: "Confira os campos destacados antes de enviar.",
     sendingStatus: "Enviando sua solicitação...",
-    failure: "Não foi possível enviar. Escreva diretamente para hello.SpaceUnderGround@gmail.com",
+    failure: "Não foi possível enviar. Tente novamente ou use o contato por e-mail abaixo.",
     coordinate: "COM BASE NO BRASIL<br>ATENDIMENTO MUNDIAL",
     pickerHeading: "Escolha o projeto",
     optionLanding: "Landing Page",
