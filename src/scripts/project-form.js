@@ -18,6 +18,8 @@ export function initProjectForm() {
     const submitButton = projectForm.querySelector("[type='submit']");
     const submitButtonText = submitButton?.querySelector("span");
     let sending = false;
+    let lastAutoBudget = null;
+    let lastAutoTimeline = null;
     const budgetChoices = () => [...projectForm.querySelectorAll("[data-budget-choice]")];
     const timelineChoices = () => [...projectForm.querySelectorAll("[data-timeline-choice]")];
     const productOptions = () => [...projectForm.querySelectorAll("[data-product-option]")];
@@ -29,6 +31,13 @@ export function initProjectForm() {
 
     const refreshLocalizedForm = () => {
       if (submitButtonText && !submitButton?.classList.contains("is-sending")) submitButtonText.textContent = t("contact.send");
+      const option = productOptions().find((item) => item.dataset.value === projectNeedField?.value);
+      if (option && budgetField && lastAutoBudget !== null && budgetField.value === lastAutoBudget) {
+        budgetField.value = lastAutoBudget = option.dataset.budget || "";
+      }
+      if (option && timelineField && lastAutoTimeline !== null && timelineField.value === lastAutoTimeline) {
+        timelineField.value = lastAutoTimeline = option.dataset.timeline || "";
+      }
       setProductChoice(projectNeedField?.value || "", { autofill: false });
     };
 
@@ -95,10 +104,11 @@ export function initProjectForm() {
       }
 
       if (autofill && selectedOption) {
-        if (budgetField) budgetField.value = selectedOption.dataset.budget || "";
-        if (timelineField) timelineField.value = selectedOption.dataset.timeline || "";
+        if (budgetField) budgetField.value = lastAutoBudget = selectedOption.dataset.budget || "";
+        if (timelineField) timelineField.value = lastAutoTimeline = selectedOption.dataset.timeline || "";
       }
 
+      if (!selectedOption) { lastAutoBudget = null; lastAutoTimeline = null; }
       setChoiceState(budgetChoices(), budgetField?.value || "", "budgetChoice");
       setChoiceState(timelineChoices(), timelineField?.value || "", "timelineChoice");
 
