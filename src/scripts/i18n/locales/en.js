@@ -379,7 +379,7 @@ export default {
     success: "Request received. We reply within 1 business day.",
     invalid: "Check the highlighted fields before sending.",
     sendingStatus: "Sending your request...",
-    failure: "We couldn't send it. Write directly to hello.SpaceUnderGround@gmail.com",
+    failure: "We couldn't send it. Try again or use the email contact below.",
     coordinate: "BASED IN BRAZIL<br>WORKING WORLDWIDE",
     pickerHeading: "Choose the project",
     optionLanding: "Landing Page",
