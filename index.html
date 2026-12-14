@@ -513,6 +513,11 @@
             <p data-i18n="contact.intro">Conte o que você está construindo. A primeira resposta é humana, direta e prática.</p>
           </div>
           <form class="project-form reveal" id="project-request" data-reveal data-project-form action="https://formspree.io/f/mjyvkpay" method="POST" novalidate>
+            <div class="project-form__interest" data-offer-context hidden>
+              <input type="hidden" name="offer_interest" disabled>
+              <p><span data-i18n="contact.selectedOffer">Oferta selecionada</span>: <strong data-offer-name></strong></p>
+              <button type="button" data-clear-offer data-i18n="contact.clearOffer">Remover seleção</button>
+            </div>
             <div class="project-form__grid">
               <div class="visually-hidden" aria-hidden="true">
                 <label for="project-gotcha" data-i18n="contact.gotcha">Deixe este campo vazio</label>
@@ -636,11 +641,13 @@
                 </div>
               </div>
             </div>
+            <p class="project-form__privacy"><span data-i18n="contact.dataNotice">Os dados informados são enviados à Space Underground por meio do Formspree para tratar sua solicitação. Evite incluir senhas, documentos ou informações sensíveis.</span> <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer" data-i18n="contact.providerPrivacy">Privacidade do Formspree</a>.</p>
             <button class="contact-button project-form__submit" type="submit">
               <span data-i18n="contact.send">Enviar Solicitação</span>
               <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></svg></i>
             </button>
             <p class="project-form__status" data-form-status role="status" aria-live="polite"></p>
+            <p class="project-form__privacy"><span data-i18n="contact.emailAlternative">Prefere falar por e-mail?</span> <a href="mailto:hello.SpaceUnderGround@gmail.com" data-contact-email>hello.SpaceUnderGround@gmail.com</a></p>
           </form>
           <p class="contact__coordinate" aria-hidden="true" data-i18n-html="contact.coordinate">COM BASE NO BRASIL<br>ATENDIMENTO MUNDIAL</p>
         </div>
@@ -666,9 +673,8 @@
             </div>
             <div>
               <p data-i18n="footer.social">Social</p>
-              <a href="https://github.com/" target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
-              <a href="https://instagram.com/" target="_blank" rel="noreferrer">Instagram <span>↗</span></a>
-              <a href="https://linkedin.com/" target="_blank" rel="noreferrer">LinkedIn <span>↗</span></a>
+              <a href="https://github.com/Pedruzz30/SpaceUnderground" target="_blank" rel="noopener noreferrer">GitHub <span>↗</span></a>
+              <a href="mailto:hello.SpaceUnderGround@gmail.com" data-i18n="contact.email">Email</a>
             </div>
           </nav>
         </div>
