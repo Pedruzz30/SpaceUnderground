@@ -83,7 +83,15 @@ try {
   await page.locator(".cta").click();
   assert.equal(await page.locator("#project-need").inputValue(), "web-system");
   assert.ok(await page.locator(".project-form__privacy").first().isVisible());
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "home has no document-level horizontal overflow at 390px");
+  const mobileLayout = await page.evaluate(() => ({
+    width: window.innerWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    overflow: [...document.querySelectorAll("body *")].map(el => {
+      const rect = el.getBoundingClientRect();
+      return { tag: el.tagName, class: String(el.className).slice(0, 100), right: Math.round(rect.right), left: Math.round(rect.left), width: Math.round(rect.width), section: el.closest("section")?.id };
+    }).filter(el => el.right > window.innerWidth + 2 || el.left < -2).sort((a, b) => b.right - a.right).slice(0, 25),
+  }));
+  assert.ok(mobileLayout.scrollWidth <= mobileLayout.width + 1, "home horizontal overflow: " + JSON.stringify(mobileLayout));
   await page.goto(base + "/servicos/automacao/");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, "service page fits mobile");
   await page.addInitScript(() => {
